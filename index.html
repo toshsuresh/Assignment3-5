@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore how electricity generation and estimated emissions changed across the U.S. from 2001 to 2025.">
+  <meta name="theme-color" content="#f6f4ec">
+  <title>Grid Shift · What replaced coal?</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='7' fill='%23172b26'/%3E%3Cpath d='M14 4 7 14h5l-1 8 8-11h-6z' fill='%23dbf1a7'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#explore">Skip to the explorer</a>
+  <header class="masthead wrap">
+    <a class="brand" href="#top"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="currentColor"/><path d="M14 4 7 14h5l-1 8 8-11h-6z" fill="#dbf1a7"/></svg> GRID SHIFT</a>
+    <nav aria-label="Page navigation"><a href="#explore">Explore</a><a href="#ledger">Emissions ledger</a><a href="#sources">About the data</a></nav>
+  </header>
+
+  <main id="top" class="wrap">
+    <section class="hero" aria-labelledby="main-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="signal"></span> THE U.S. POWER TRANSITION <span class="muted">/</span> 2001–2025</p>
+        <h1 id="main-title">What replaced<br><em>coal?</em></h1>
+        <p class="dek">Coal lost ground across America, but states didn’t replace it the same way. Follow the shift in what powers the grid, then see why cleaner electricity doesn’t always mean lower total emissions.</p>
+        <a class="primary" href="#explore">Explore the states <span aria-hidden="true">↓</span></a>
+      </div>
+      <figure class="hero-figure">
+        <figcaption><span><span class="signal"></span> NATIONAL SNAPSHOT</span><span>UNITED STATES</span></figcaption>
+        <h2>Coal lost its lead.</h2>
+        <p>Share of U.S. electricity generation</p>
+        <svg id="hero-chart" class="hero-chart" role="img" aria-label="U.S. electricity generation shares by year for coal, gas, and wind plus solar"></svg>
+      </figure>
+    </section>
+
+    <p id="load-status" role="status">Loading the electricity data…</p>
+    <div id="interactive" hidden>
+      <section id="explore" class="section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow"><span class="number">01</span> THE GENERATION MIX</p>
+            <h2>Three ways coal gave way.</h2>
+          </div>
+          <p>Start with one of these states, then use the map and year controls to see how the pattern changes.</p>
+        </div>
+        <div class="stories" aria-label="Guided state examples">
+          <button type="button" class="story" data-story="TX" aria-pressed="true"><span class="story-tag">01 / TEXAS <span aria-hidden="true">↗</span></span><strong>Cleaner per unit, but more power</strong><span class="story-note">Why total emissions barely fell.</span></button>
+          <button type="button" class="story" data-story="IA" aria-pressed="false"><span class="story-tag">02 / IOWA <span aria-hidden="true">↗</span></span><strong>Wind overtakes coal</strong><span class="story-note">See what a wind-led shift looks like.</span></button>
+          <button type="button" class="story" data-story="MD" aria-pressed="false"><span class="story-tag">03 / MARYLAND <span aria-hidden="true">↗</span></span><strong>Gas rises as coal falls</strong><span class="story-note">Compare rising gas with falling total output.</span></button>
+        </div>
+
+        <div class="controls" aria-label="Explorer controls">
+          <label class="field place-control"><span>GEOGRAPHY</span><select id="place"></select></label>
+          <div class="year-control">
+            <label class="field" for="start"><span>BASELINE</span><output id="start-value" for="start">2001</output></label>
+            <input id="start" type="range" min="2001" max="2025" value="2001">
+          </div>
+          <div class="year-control">
+            <label class="field" for="end"><span>COMPARE TO</span><output id="end-value" for="end">2025</output></label>
+            <input id="end" type="range" min="2001" max="2025" value="2025">
+          </div>
+          <button type="button" id="play" class="utility">▶ Play years</button>
+        </div>
+
+        <div class="explore-grid">
+          <article class="panel map-panel">
+            <p class="eyebrow panel-tag">01A <span>STATE TILE MAP</span></p>
+            <h3>Explore the states</h3>
+            <label class="map-filter" for="metric"><span>Color by</span>
+              <select id="metric">
+                <option value="coal">Change in coal share</option>
+                <option value="windSolar">Wind + solar share</option>
+                <option value="intensity">Emissions intensity</option>
+                <option value="emissions">Change in total emissions</option>
+              </select>
+            </label>
+            <div id="state-map" class="tile-map" role="group" aria-label="Choose a state on the tile map. Use the arrow keys to move and Enter to select."></div>
+            <div id="map-detail" class="map-detail"></div>
+            <div id="map-legend" class="map-legend" aria-label="Map color legend"></div>
+          </article>
+
+          <article class="panel timeline-panel">
+            <p class="eyebrow panel-tag">01B <span>GENERATION OVER TIME</span></p>
+            <h3 id="timeline-title">Texas</h3>
+            <p class="chart-note">Share of electricity generated locally. Hover for details or select a year on the chart.</p>
+            <div id="trend-legend" class="trend-key" aria-label="Timeline series"></div>
+            <div id="trend-box" class="trend-box">
+              <svg id="trend" class="trend" role="img"></svg>
+            </div>
+            <p id="year-detail" class="year-detail"></p>
+            <p id="story-detail" class="story-detail" aria-live="polite"></p>
+          </article>
+        </div>
+        <details class="fuel-details panel">
+          <summary>See how every fuel changed <span>Δ TWh</span></summary>
+          <p class="chart-note">Change in annual electricity generation between your selected years. Bars share a common scale within the selected geography.</p>
+          <div id="fuels" class="fuels"></div>
+        </details>
+      </section>
+
+      <section id="ledger" class="section ledger-section" aria-labelledby="ledger-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow"><span class="number">02</span> THE EMISSIONS LEDGER</p>
+            <h2 id="ledger-title">Cleaner power isn’t the whole story.</h2>
+          </div>
+          <p>Total emissions depend on how much electricity a state makes and how much it emits per unit of power. The ledger separates those two effects.</p>
+        </div>
+        <div class="ledger-shell">
+          <div class="ledger-main">
+            <div class="ledger-heading">
+              <div><p class="eyebrow">EMISSIONS ACCOUNTING</p><h3 id="ledger-place"></h3></div>
+              <span id="ledger-delta" class="badge"></span>
+            </div>
+            <svg id="ledger-chart" class="ledger-chart" role="img"></svg>
+            <div class="ledger-controls" role="group" aria-label="Explain a step of the emissions ledger">
+              <button type="button" data-ledger="volume" aria-pressed="false"><span class="effect-icon">1</span> Electricity generated</button>
+              <button type="button" data-ledger="intensity" aria-pressed="false"><span class="effect-icon">2</span> Emissions per unit</button>
+              <button type="button" data-ledger="all" aria-pressed="true"><span class="effect-icon">=</span> Net change</button>
+            </div>
+          </div>
+          <aside class="ledger-aside" aria-labelledby="ledger-insight">
+            <p class="eyebrow">READ THE LEDGER</p>
+            <h3 id="ledger-insight"></h3>
+            <p id="ledger-detail" aria-live="polite"></p>
+            <dl id="ledger-values"></dl>
+            <p class="ledger-caveat">Values are rounded. The effects account for the observed change and do not predict the impact of a policy.</p>
+          </aside>
+        </div>
+      </section>
+    </div>
+
+    <section id="sources" class="section sources">
+      <div>
+        <p class="eyebrow"><span class="number">03</span> SOURCE &amp; METHOD</p>
+        <h2>Behind the data.</h2>
+        <p>Grid Shift helps readers distinguish changes in a state’s electricity mix from changes in how much power the state generates and how much it emits.</p>
+        <p class="credit">CMSC471 · Assignment 3</p>
+        <!-- Add your team members here before submission. -->
+        <details class="local-run"><summary>Run this project locally</summary><p>From the project folder, run <code>python3 -m http.server 4173 --bind 127.0.0.1</code> and open <a href="http://127.0.0.1:4173/">127.0.0.1:4173</a>.</p></details>
+      </div>
+      <div class="source-body">
+        <p><strong>Source.</strong> Ember’s annual U.S. electricity data, based on U.S. Energy Information Administration data. The app includes the 50 states and Ember’s published U.S. total from 2001 through 2025, for 1,275 geography-years. <a href="https://ember-energy.org/data/us-electricity-data/">Data &amp; methodology ↗</a></p>
+        <p><strong>What’s measured.</strong> Annual in-state electricity generation in terawatt-hours (TWh) and estimated generation emissions in million metric tons of CO₂ equivalent (MtCO₂e). These figures don’t tell us where the electricity was used or what power a state imported.</p>
+        <details><summary>How shares, colors, and the ledger work</summary>
+          <p>Fuel shares divide each fuel’s net generation by published total generation. Absent fuel rows are treated as zero. Small negative net values are kept as published. The timeline shows three series, not the entire mix. The tile map uses equal-size tiles in approximate locations and fixed bins so colors remain comparable across years.</p>
+          <p>Emissions intensity is total estimated emissions divided by total generation, expressed in gCO₂e/kWh. The ledger multiplies the change in generation by average endpoint intensity, and the change in intensity by average endpoint generation. Converting the units gives two effects in MtCO₂e that sum to the observed change before rounding.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">GRID SHIFT <a href="#top">Back to top ↑</a></footer>
+</body>
+</html>
