@@ -1,3 +1,4 @@
+import * as d3 from 'https://cdn.jsdelivr.net/npm/d3@7/+esm';
 import { share } from './model.mjs';
 
 export const series = [
@@ -15,15 +16,16 @@ export const signed = (value, digits = 1) => {
   return (value < 0 ? '−' : '+') + absolute;
 };
 
-const scale = (a, b, c, d) => v => c + (v - a) * (d - c) / (b - a);
+const scale = (a, b, c, d) => d3.scaleLinear().domain([a, b]).range([c, d]);
 const line = (x1, y1, x2, y2, color, dash = '') =>
   `<line x1="${x1}" x2="${x2}" y1="${y1}" y2="${y2}" stroke="${color}" stroke-dasharray="${dash}"/>`;
 const label = (x, y, value, color, align = 'start', bold = false) =>
   `<text x="${x}" y="${y}" text-anchor="${align}" fill="${color}" class="chart-axis" font-weight="${bold ? 750 : 500}">${value}</text>`;
 const point = (x, y, color, radius, fill = color) =>
   `<circle cx="${x}" cy="${y}" r="${radius}" fill="${fill}" stroke="${color}" stroke-width="1.6"/>`;
-const trendPath = (rows, item, x, y) => rows.map((row, i) =>
-  `${i ? 'L' : 'M'}${x(row.year).toFixed(2)},${y(share(row, ...item.fuels)).toFixed(2)}`).join(' ');
+const trendPath = (rows, item, x, y) => d3.line()
+  .x(row => x(row.year))
+  .y(row => y(share(row, ...item.fuels)))(rows);
 
 function setup(svg) {
   const w = Math.round(svg.clientWidth);
@@ -71,16 +73,31 @@ export function timeline(svg, rows, start, end, hover) {
   const ticks = years.map(row => label(x(row.year), h - 6, row.year, axis, 'middle')).join('');
   const bands = `<rect x="${x(start)}" y="${top}" width="${x(end) - x(start)}" height="${bottom - top}" fill="#dbead4" opacity=".45"/>`;
   const guides = [start, end].map(year => line(x(year), top, x(year), bottom, '#91a18b', '4 3')).join('');
-  const paths = series.map(item =>
-    `<path d="${trendPath(rows, item, x, y)}" fill="none" stroke="${item.color}" stroke-width="2.3" stroke-dasharray="${item.dash}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
   const active = hover ?? end;
   const dots = [...new Set([start, end, active])].map(year => {
     const row = rows[year - rows[0].year];
     return series.map(item => point(x(year), y(share(row, ...item.fuels)), item.color, year === active ? 3.7 : 2.7,
       year === start ? '#fffdf7' : item.color)).join('');
   }).join('');
-  svg.innerHTML = bands + grid + ticks + guides + paths +
-    (hover == null ? '' : line(x(hover), top, x(hover), bottom, '#69796d', '2 3')) + dots;
+  const root = d3.select(svg);
+  root.selectAll('g.trend-static').data([null]).join('g')
+    .attr('class', 'trend-static')
+    .html(bands + grid + ticks + guides);
+  root.selectAll('g.trend-series').data([null]).join('g')
+    .attr('class', 'trend-series')
+    .selectAll('path')
+    .data(series, item => item.label)
+    .join('path')
+    .attr('d', item => trendPath(rows, item, x, y))
+    .attr('fill', 'none')
+    .attr('stroke', item => item.color)
+    .attr('stroke-width', 2.3)
+    .attr('stroke-dasharray', item => item.dash)
+    .attr('stroke-linecap', 'round')
+    .attr('stroke-linejoin', 'round');
+  root.selectAll('g.trend-overlay').data([null]).join('g')
+    .attr('class', 'trend-overlay')
+    .html((hover == null ? '' : line(x(hover), top, x(hover), bottom, '#69796d', '2 3')) + dots);
   svg.dataset.plotStart = left;
   svg.dataset.plotEnd = right;
 }

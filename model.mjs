@@ -27,7 +27,6 @@ export function metrics(a, b) {
 }
 
 export function decompose(a, b) {
-  // Average the two possible calculation orders, splitting the interaction term evenly.
   return {
     start: a.emissions,
     volume: (b.generation - a.generation) * (a.intensity + b.intensity) / 2000,
